@@ -1,0 +1,130 @@
+# ============================================
+# FinGPT Emotion - Global Settings
+# ============================================
+
+project:
+  name: "FinGPT_emotion"
+  version: "0.1.0"
+
+# --- Data Sources ---
+collectors:
+  akshare:
+    enabled: true
+    sources:
+      - name: eastmoney
+        type: news
+        interval_seconds: 5
+      - name: yicai
+        type: news
+        interval_seconds: 10
+      - name: cctv
+        type: news
+        interval_seconds: 30
+
+  tushare:
+    enabled: false  # Needs valid TUSHARE_TOKEN
+    interval_seconds: 10
+
+  cls:
+    enabled: true
+    type: websocket
+    url: "wss://api.cls.cn/socket.io/"
+
+  sina:
+    enabled: true
+    type: rss
+    feeds:
+      - name: finance_top
+        url: "https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid=2516&k=&num=50&page=1&r=0.1&callback="
+      - name: stock
+        url: "https://feed.mix.sina.com.cn/api/roll/get?pageid=155&lid=2520&k=&num=50&page=1&r=0.1&callback="
+    interval_seconds: 5
+
+  jin10:
+    enabled: false  # DNS unreachable from cloud server
+    type: websocket
+
+  generic_spider:
+    enabled: true
+    targets:
+      - name: stcn
+        base_url: "https://www.stcn.com"
+        interval_seconds: 30
+      - name: cs_com
+        base_url: "https://www.cs.com.cn"
+        interval_seconds: 30
+      - name: cnstock
+        base_url: "https://www.cnstock.com"
+        interval_seconds: 30
+      - name: xinhua_finance
+        base_url: "http://www.xinhuanet.com/fortune/"
+        interval_seconds: 60
+
+# --- Pipeline ---
+pipeline:
+  urgency_threshold_p0: 8
+  urgency_threshold_p1: 3
+  dedup_similarity_threshold: 0.85
+  dedup_ttl_days: 7
+
+# --- Models ---
+models:
+  finbert:
+    enabled: true
+    model_name: "yiyanghkust/finbert-tone-chinese"
+    device: "auto"
+    batch_size: 32
+    max_length: 512
+
+  chatglm:
+    enabled: false  # Will enable after downloading ChatGLM2-6B
+    model_name: "THUDM/chatglm2-6b"
+    lora_path: "oliverwang15/FinGPT_v31_ChatGLM2_Sentiment_Instruction_LoRA_FT"
+    device: "cuda:0"
+    max_length: 1024
+    only_p0: true
+
+# --- Storage ---
+storage:
+  redis:
+    stream_name: "news_stream"
+    stream_maxlen: 100000
+    dedup_set_prefix: "dedup:"
+    sentiment_hash: "sector_sentiment"
+    keyword_zset: "keyword_rank"
+
+  postgresql:
+    pool_size: 10
+    max_overflow: 20
+
+# --- Push ---
+push:
+  serverchan:
+    enabled: true
+    max_daily: 5
+
+  pushplus:
+    enabled: true
+    max_daily: 200
+
+  alert_rules:
+    sector_surge_sigma: 2.0
+    multi_source_count: 3
+    multi_source_window_minutes: 30
+    stock_negative_threshold: 5
+    sentiment_drop_threshold: 0.3
+    sentiment_drop_window_minutes: 30
+
+# --- Strategy Prediction (震荡上升策略预测) ---
+strategy_prediction:
+  enabled: true
+  daily_predict_time: "15:45"
+  weekly_retrain_day: "fri"
+  weekly_retrain_time: "16:30"
+
+# --- Scheduler ---
+scheduler:
+  aggregate_interval_minutes: 30
+  daily_report_time: "15:30"
+  weekly_report_day: "fri"
+  weekly_report_time: "16:00"
